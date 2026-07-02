@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prikbord — dagje uit plannen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cork-a:#d9c6a3;
+    --cork-b:#c9b285;
+    --card:#faf6ec;
+    --card-edge:#e8dfc9;
+    --ink:#3a2f22;
+    --ink-soft:#7a6f5c;
+    --line:#d8cbac;
+    --accent:#3d6e5e;
+    --accent-dark:#284b3f;
+    --gold:#d9a441;
+    --danger:#b5493f;
+    --radius:14px;
+    --pins: #c1443b, #2e6f8e, #d9a441, #4f7a63, #7d5a8c, #3d5470, #b76b74, #5c7a72;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Work Sans', sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 15% 20%, rgba(0,0,0,0.05) 0, transparent 3%),
+      radial-gradient(circle at 65% 10%, rgba(0,0,0,0.04) 0, transparent 2.5%),
+      radial-gradient(circle at 40% 60%, rgba(0,0,0,0.05) 0, transparent 3%),
+      radial-gradient(circle at 85% 75%, rgba(0,0,0,0.04) 0, transparent 2.5%),
+      radial-gradient(circle at 25% 85%, rgba(0,0,0,0.05) 0, transparent 3%),
+      radial-gradient(circle at 90% 35%, rgba(0,0,0,0.04) 0, transparent 2.5%),
+      linear-gradient(135deg, var(--cork-a), var(--cork-b));
+    background-size: 180px 180px, 220px 220px, 160px 160px, 200px 200px, 170px 170px, 210px 210px, cover;
+  }
+
+  .wrap{
+    max-width:1100px;
+    margin:0 auto;
+    padding:32px 20px 80px;
+  }
+
+  header.top{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:16px;
+    margin-bottom:28px;
+  }
+
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:44px;
+    line-height:1;
+    margin:0;
+    color:var(--accent-dark);
+    letter-spacing:-0.01em;
+  }
+  h1 span{
+    display:inline-block;
+    transform:rotate(-2deg);
+  }
+
+  .sub{
+    margin:6px 0 0;
+    color:var(--ink-soft);
+    font-size:15px;
+  }
+
+  .who{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:rgba(250,246,236,0.85);
+    border:1px solid var(--card-edge);
+    border-radius:999px;
+    padding:8px 14px 8px 8px;
+  }
+  .who .avatar{
+    width:30px;height:30px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    color:#fff;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:500;
+  }
+  .who button{
+    background:none;border:none;color:var(--ink-soft);
+    font-family:'Work Sans',sans-serif;font-size:12px;
+    text-decoration:underline; cursor:pointer; padding:0;
+  }
+
+  main.layout{
+    display:grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap:24px;
+    align-items:start;
+  }
+  @media (max-width: 880px){
+    main.layout{ grid-template-columns: 1fr; }
+  }
+
+  .panel{
+    background:var(--card);
+    border:1px solid var(--card-edge);
+    border-radius:var(--radius);
+    box-shadow: 0 10px 24px rgba(60,45,20,0.14), 0 1px 0 rgba(255,255,255,0.5) inset;
+    padding:22px;
+  }
+
+  .cal-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:16px;
+  }
+  .cal-head .month-label{
+    font-family:'Fraunces', serif;
+    font-size:22px;
+    font-weight:600;
+    color:var(--accent-dark);
+    text-transform:capitalize;
+  }
+  .nav-btn{
+    width:34px;height:34px;
+    border-radius:50%;
+    border:1px solid var(--line);
+    background:#fff;
+    color:var(--accent-dark);
+    font-size:16px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:transform .12s ease, background .12s ease;
+  }
+  .nav-btn:hover{ background:var(--accent); color:#fff; transform:translateY(-1px); }
+
+  .cal-scroll{
+    max-height:560px;
+    overflow-y:auto;
+    scroll-behavior:smooth;
+    padding-right:4px;
+    margin:0 -6px;
+  }
+  .cal-scroll::-webkit-scrollbar{ width:8px; }
+  .cal-scroll::-webkit-scrollbar-track{ background:transparent; }
+  .cal-scroll::-webkit-scrollbar-thumb{ background:var(--line); border-radius:8px; }
+  .cal-scroll::-webkit-scrollbar-thumb:hover{ background:var(--accent); }
+
+  .week-divider{
+    position:sticky;
+    top:0;
+    z-index:3;
+    background:var(--card);
+    padding:9px 6px 8px;
+    border-top:1px dashed var(--line);
+    border-bottom:1px solid var(--card-edge);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--ink-soft);
+  }
+  .week-divider:first-child{ border-top:none; }
+
+  .day-row{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    padding:9px 6px;
+    border-bottom:1px solid var(--card-edge);
+  }
+  .day-row:last-child{ border-bottom:none; }
+  .day-row.past{ opacity:.5; }
+  .day-row.today{ background:#f3f8f5; border-radius:8px; }
+  .day-row.best-day{
+    border-radius:8px;
+    box-shadow:0 0 0 1px var(--gold) inset, 0 0 14px rgba(217,164,65,0.3);
+  }
+
+  .day-row-main{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+
+  .day-info{
+    width:64px;
+    flex-shrink:0;
+    display:flex;
+    flex-direction:column;
+    line-height:1.25;
+  }
+  .day-info .wd{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--ink-soft);
+  }
+  .day-info .dn{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:15px;
+    color:var(--ink);
+  }
+  .day-row.today .day-info .dn{ color:var(--accent-dark); }
+
+  .chips-row{
+    display:flex;
+    gap:6px;
+    flex:1;
+    flex-wrap:wrap;
+  }
+
+  .chip-icon{
+    font-size:15px;
+    line-height:1;
+  }
+
+  @media (max-width:600px){
+    .day-info{ width:48px; }
+    .chip{ min-width:78px; padding:6px 8px; }
+  }
+
+  .chip{
+    position:relative;
+    border:1px solid var(--line);
+    background:#fdfbf4;
+    border-radius:8px;
+    padding:6px 8px;
+    font-family:'Work Sans',sans-serif;
+    font-size:12px;
+    color:var(--ink);
+    cursor:pointer;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    flex:1;
+    min-width:92px;
+    transition:background .12s ease, border-color .12s ease, transform .1s ease;
+  }
+  .chip.everyone{ border-color:var(--accent-dark); border-width:2px; }
+  .chip .everyone-badge{
+    position:absolute;
+    top:-7px; right:-7px;
+    width:16px;height:16px;
+    background:var(--accent-dark);
+    color:#fff;
+    border-radius:50%;
+    font-size:10px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 1px 3px rgba(0,0,0,0.45);
+  }
+
+  .chip:hover:not(.disabled){ transform:translateY(-1px); box-shadow:0 4px 10px rgba(60,45,20,0.12); }
+  .chip.mine{ background:#eef6f1; border-color:var(--accent); }
+  .chip.best{ box-shadow:0 0 0 2px var(--gold) inset; }
+  .chip.disabled{ cursor:default; opacity:.5; }
+  .chip .chip-top{
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .chip .chip-count{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    color:var(--ink-soft);
+  }
+  .chip-pins{
+    display:flex; flex-wrap:wrap; gap:2px;
+    min-height:14px;
+  }
+  .chip-pins .pin{
+    width:14px;height:14px;
+    border-radius:50%;
+    color:#fff;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:8px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 1px 2px rgba(0,0,0,0.35);
+    border:1px solid rgba(255,255,255,0.5);
+  }
+  .chip.hele-dag{
+    background:#fdf3df;
+    border-style:dashed;
+    border-color:#dcc48a;
+    font-weight:500;
+    flex:0 0 auto;
+    min-width:52px;
+  }
+  .chip.hele-dag.mine{ background:#f6e9c8; border-color:var(--gold); border-style:solid; }
+
+  .chip-pins .pin.more{ background:var(--ink-soft); }
+
+  .load-more{
+    display:block;
+    margin:14px auto 0;
+    background:none;
+    border:1px dashed var(--line);
+    color:var(--accent-dark);
+    padding:8px 16px;
+    border-radius:8px;
+    font-family:'Work Sans',sans-serif;
+    font-size:12.5px;
+    cursor:pointer;
+  }
+  .load-more:hover{ background:#fff; border-color:var(--accent); }
+
+  .legend{
+    margin-top:16px;
+    display:flex;
+    gap:18px;
+    flex-wrap:wrap;
+    font-size:12px;
+    color:var(--ink-soft);
+  }
+  .legend .dot{
+    display:inline-block;width:10px;height:10px;border-radius:50%;
+    margin-right:5px; vertical-align:middle;
+  }
+
+  .side-title{
+    font-family:'Fraunces', serif;
+    font-size:19px;
+    font-weight:600;
+    color:var(--accent-dark);
+    margin:0 0 4px;
+  }
+  .side-hint{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin:0 0 14px;
+  }
+
+  .best-list{
+    list-style:none;
+    margin:0 0 24px;
+    padding:0;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .best-list li{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:#fff;
+    border:1px solid var(--card-edge);
+    border-radius:10px;
+    padding:10px 12px;
+  }
+  .best-list li.full-group{
+    background:#eef6f1;
+    border-color:var(--accent-dark);
+    border-width:2px;
+  }
+  .best-list .rank{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--gold);
+    margin-right:8px;
+  }
+  .best-list .date-label{
+    font-size:13.5px;
+    text-transform:capitalize;
+  }
+  .best-list .count{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    background:var(--accent);
+    color:#fff;
+    border-radius:999px;
+    padding:2px 9px;
+    white-space:nowrap;
+  }
+  .best-list .count.full{
+    background:var(--accent-dark);
+    font-family:'Work Sans',sans-serif;
+    font-weight:600;
+  }
+  .best-list .empty-msg{
+    color:var(--ink-soft);
+    font-size:13px;
+    text-align:center;
+    padding:14px 0;
+  }
+
+  .ideas{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin-bottom:14px;
+  }
+  .idea-note{
+    background:#fff8dc;
+    border:1px solid #e8dca0;
+    border-radius:6px;
+    padding:10px 12px;
+    font-size:13px;
+    position:relative;
+    box-shadow:0 3px 6px rgba(60,45,20,0.12);
+  }
+  .idea-note::before{
+    content:'';
+    position:absolute;
+    top:-6px; left:50%;
+    transform:translateX(-50%);
+    width:10px;height:10px;
+    background:var(--danger);
+    border-radius:50%;
+    box-shadow:0 1px 2px rgba(0,0,0,0.4);
+  }
+  .idea-note .meta{
+    display:block;
+    margin-top:6px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+  }
+  .idea-note .date-tag{
+    display:inline-block;
+    margin-top:6px;
+    margin-right:6px;
+    background:var(--accent);
+    color:#fff;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    padding:2px 8px;
+    border-radius:999px;
+  }
+  .idea-note button{
+    position:absolute;
+    top:6px; right:8px;
+    border:none;
+    background:none;
+    color:var(--ink-soft);
+    cursor:pointer;
+    font-size:12px;
+  }
+
+  .day-ideas{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+    margin-left:76px;
+  }
+  @media (max-width:600px){
+    .day-ideas{ margin-left:60px; }
+  }
+  .day-ideas .idea-line{
+    font-size:11.5px;
+    color:var(--ink-soft);
+    font-style:italic;
+  }
+  .day-ideas .idea-line::before{ content:'✎ '; font-style:normal; }
+
+  .idea-form{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .idea-form input, .idea-form select{
+    padding:9px 11px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    font-family:'Work Sans',sans-serif;
+    font-size:13px;
+    background:#fff;
+  }
+  .idea-form #ideaInput{ width:100%; }
+  .idea-form-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .idea-form-row #ideaDate{ flex:1 1 130px; color:var(--ink-soft); }
+  .idea-form-row #ideaDagdeel{ flex:1 1 110px; color:var(--ink-soft); }
+  .idea-form button{
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    padding:0 16px;
+    font-family:'Work Sans',sans-serif;
+    font-weight:500;
+    cursor:pointer;
+    transition:background .12s ease;
+    flex:0 0 auto;
+  }
+  .idea-form button:hover{ background:var(--accent-dark); }
+
+  /* overlay (name gate + setup) */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(40,30,15,0.55);
+    display:flex; align-items:center; justify-content:center;
+    padding:20px;
+    z-index:50;
+  }
+  .overlay .box{
+    background:var(--card);
+    border-radius:var(--radius);
+    padding:32px;
+    max-width:380px;
+    width:100%;
+    box-shadow:0 20px 50px rgba(0,0,0,0.35);
+    text-align:center;
+  }
+  .overlay h2{
+    font-family:'Fraunces', serif;
+    color:var(--accent-dark);
+    margin-top:0;
+  }
+  .overlay p{ color:var(--ink-soft); font-size:14px; }
+  .overlay input{
+    width:100%;
+    padding:11px 13px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    font-size:15px;
+    margin:14px 0;
+    font-family:'Work Sans',sans-serif;
+    text-align:center;
+  }
+  .overlay button.primary{
+    width:100%;
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    padding:11px;
+    font-size:15px;
+    font-weight:500;
+    cursor:pointer;
+  }
+  .overlay button.primary:hover{ background:var(--accent-dark); }
+  .overlay.setup .box{ max-width:520px; text-align:left; }
+  .overlay.setup code{
+    display:block;
+    background:#2c241a;
+    color:#e9dfc4;
+    padding:12px 14px;
+    border-radius:8px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    overflow-x:auto;
+    margin:10px 0;
+    white-space:pre;
+  }
+
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+
+<div id="setupOverlay" class="overlay setup hidden">
+  <div class="box">
+    <h2>Firebase nog niet gekoppeld</h2>
+    <p>Vul in <strong>index.html</strong>, onderaan bij <code>firebaseConfig</code>, de gegevens van je eigen Firebase-project in. Maak een gratis project op firebase.google.com, zet de Realtime Database aan, en kopieer de config hierheen.</p>
+    <code id="configSnippet">const firebaseConfig = {
+  apiKey: "...",
+  databaseURL: "https://JOUW-PROJECT.firebaseio.com",
+  projectId: "...",
+};</code>
+    <p>Zie ook de bijgevoegde <strong>SETUP.md</strong> voor de stappen inclusief database-regels.</p>
+  </div>
+</div>
+
+<div id="nameOverlay" class="overlay hidden">
+  <div class="box">
+    <h2>Wie ben jij?</h2>
+    <p>Vul je naam in zodat je vriendinnen kunnen zien wie welke dagen kan.</p>
+    <input id="nameInput" type="text" placeholder="naam" maxlength="20" autocomplete="off">
+    <button class="primary" id="nameSubmit">Ik ben erbij</button>
+  </div>
+</div>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1><span>Prikbord</span></h1>
+      <p class="sub">Prik ochtend, middag of avond waarop jij kan. Gele rand bij het beste dagdeel.</p>
+    </div>
+    <div class="who">
+      <div class="avatar" id="myAvatar">?</div>
+      <div>
+        <div id="myName" style="font-size:13px;font-weight:500;">...</div>
+        <button id="switchName">niet jou? wissel</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel">
+      <div class="cal-head">
+        <div class="month-label">Komende weken</div>
+        <button class="nav-btn" id="jumpToday" title="Naar vandaag" style="width:auto;border-radius:999px;padding:0 14px;font-size:12.5px;font-family:'Work Sans',sans-serif;">vandaag</button>
+      </div>
+      <div class="cal-scroll" id="calScroll">
+        <div id="calGrid"></div>
+        <button class="load-more" id="loadMore">Meer weken tonen</button>
+      </div>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--accent);"></span>jij kan</span>
+        <span><span class="dot" style="background:var(--gold);"></span>beste dagdeel / beste dag</span>
+        <span>✓ iedereen kan</span>
+        <span>🗓️ hele dag · ☀️ ochtend · ⛅ middag · 🌙 avond</span>
+      </div>
+    </section>
+
+    <aside>
+      <div class="panel" style="margin-bottom:20px;">
+        <div class="side-title">Beste dagen</div>
+        <p class="side-hint">Automatisch bijgewerkt op basis van ieders prikken.</p>
+        <ul class="best-list" id="bestList"></ul>
+      </div>
+
+      <div class="panel">
+        <div class="side-title">Ideeën</div>
+        <p class="side-hint">Waar zou het uitje heen kunnen? Prik een idee op het bord.</p>
+        <div class="ideas" id="ideasList"></div>
+        <div class="idea-form">
+          <input id="ideaInput" type="text" placeholder="idee, bijv. wandelen in het Savelsbos" maxlength="80">
+          <div class="idea-form-row">
+            <input id="ideaDate" type="date" title="optioneel: koppel aan een datum">
+            <select id="ideaDagdeel" title="optioneel: koppel aan een dagdeel">
+              <option value="">hele dag</option>
+              <option value="ochtend">☀️ ochtend</option>
+              <option value="middag">⛅ middag</option>
+              <option value="avond">🌙 avond</option>
+            </select>
+            <button id="ideaSubmit">Prik</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js" onerror="window.__fbLoadFailed=true"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js" onerror="window.__fbLoadFailed=true"></script>
+<script>
+/* ============ Firebase configuratie ============
+   Vervang onderstaande waarden door die van je eigen Firebase-project.
+   (Realtime Database inschakelen, geen Firestore.) */
+const firebaseConfig = {
+  databaseURL: "https://agendag-37469-default-rtdb.europe-west1.firebasedatabase.app/",
+  projectId: "agendag-37469"
+};
+
+const PIN_COLORS = ['#c1443b','#2e6f8e','#d9a441','#4f7a63','#7d5a8c','#3d5470','#b76b74','#5c7a72'];
+
+function colorForName(name){
+  let h = 0;
+  for (let i=0;i<name.length;i++){ h = (h*31 + name.charCodeAt(i)) >>> 0; }
+  return PIN_COLORS[h % PIN_COLORS.length];
+}
+
+function initials(name){
+  return (name || '?').trim().slice(0,1).toUpperCase();
+}
+
+function isoDate(d){
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+
+function startOfDay(d){
+  const c = new Date(d);
+  c.setHours(0,0,0,0);
+  return c;
+}
+
+function startOfWeek(d){
+  const c = startOfDay(d);
+  let offset = c.getDay() - 1; // Monday-start
+  if (offset < 0) offset = 6;
+  c.setDate(c.getDate() - offset);
+  return c;
+}
+
+/* ---------- state ---------- */
+let db = null;
+let firebaseReady = false;
+let myName = localStorage.getItem('prikbord_naam') || '';
+let rangeStart = startOfWeek(new Date());
+let weeksToShow = 10;
+let beschikbaarheid = {}; // { 'YYYY-MM-DD': { naam: { ochtend:true, middag:true, avond:true } } }
+const DAGDELEN = [
+  { key: 'ochtend', label: 'Ochtend', icon: '☀️' },
+  { key: 'middag', label: 'Middag', icon: '⛅' },
+  { key: 'avond', label: 'Avond', icon: '🌙' }
+];
+
+function dagdeelInfo(key){
+  return DAGDELEN.find(dd => dd.key === key) || null;
+}
+
+// Pas dit aan als jullie groepje groter of kleiner wordt.
+const GROUP_SIZE = 4;
+let ideeen = {}; // { id: { tekst, naam, tijdstip } }
+
+/* ---------- init firebase ---------- */
+function initFirebase(){
+  if (window.__fbLoadFailed || typeof firebase === 'undefined'){
+    const box = document.querySelector('#setupOverlay .box');
+    box.innerHTML = '<h2>Firebase kon niet laden</h2><p>De Firebase-bibliotheek zelf is niet binnengekomen vanaf gstatic.com. Check: heb je internet, staat er geen adblocker of netwerkfilter in de weg die gstatic.com blokkeert, en werkt de pagina via een echte server (http:// of https://) in plaats van rechtstreeks een bestand openen? Open ook de browserconsole (F12 &gt; Console/Network) voor de exacte foutmelding.</p>';
+    document.getElementById('setupOverlay').classList.remove('hidden');
+    return;
+  }
+  if (!firebaseConfig.databaseURL || firebaseConfig.databaseURL.includes("VUL_IN")){
+    document.getElementById('setupOverlay').classList.remove('hidden');
+    return;
+  }
+  try{
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    firebaseReady = true;
+
+    db.ref('beschikbaarheid').on('value', snap => {
+      beschikbaarheid = snap.val() || {};
+      renderCalendar();
+      renderBestList();
+    });
+
+    db.ref('ideeen').on('value', snap => {
+      ideeen = snap.val() || {};
+      renderIdeas();
+      renderCalendar();
+    });
+  }catch(e){
+    console.error('Firebase init mislukt', e);
+    document.getElementById('setupOverlay').classList.remove('hidden');
+  }
+}
+
+/* ---------- name gate ---------- */
+function showNameGate(){
+  document.getElementById('nameOverlay').classList.remove('hidden');
+  document.getElementById('nameInput').focus();
+}
+function hideNameGate(){
+  document.getElementById('nameOverlay').classList.add('hidden');
+}
+function applyName(name){
+  myName = name.trim();
+  if (!myName) return;
+  localStorage.setItem('prikbord_naam', myName);
+  document.getElementById('myName').textContent = myName;
+  const av = document.getElementById('myAvatar');
+  av.textContent = initials(myName);
+  av.style.background = colorForName(myName);
+  hideNameGate();
+  renderCalendar();
+}
+
+document.getElementById('nameSubmit').addEventListener('click', () => {
+  applyName(document.getElementById('nameInput').value);
+});
+document.getElementById('nameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') applyName(e.target.value);
+});
+document.getElementById('switchName').addEventListener('click', () => {
+  document.getElementById('nameInput').value = myName;
+  showNameGate();
+});
+
+/* ---------- calendar rendering ---------- */
+const MONTHS = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
+
+function renderCalendar(){
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+
+  const today = startOfDay(new Date());
+  const weekdayNames = ['maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag','zondag'];
+  const bestCombos = computeBestDates();
+  const bestSet = new Set();
+  const bestHeleDagSet = new Set();
+  bestCombos.forEach(b => {
+    if (b.type === 'heledag'){
+      bestHeleDagSet.add(b.date);
+      DAGDELEN.forEach(dd => bestSet.add(b.date + '|' + dd.key));
+    } else {
+      bestSet.add(b.date + '|' + b.dagdeel);
+    }
+  });
+  const bestDateSet = new Set(bestCombos.map(b => b.date));
+
+  const totalDays = weeksToShow * 7;
+
+  for (let i=0;i<totalDays;i++){
+    const dateObj = new Date(rangeStart);
+    dateObj.setDate(dateObj.getDate() + i);
+    const iso = isoDate(dateObj);
+    const isPast = startOfDay(dateObj) < today;
+    const isToday = isoDate(today) === iso;
+
+    if (i % 7 === 0){
+      const weekEnd = new Date(dateObj);
+      weekEnd.setDate(weekEnd.getDate() + 6);
+      const sameMonth = dateObj.getMonth() === weekEnd.getMonth();
+      const label = sameMonth
+        ? `week van ${dateObj.getDate()} - ${weekEnd.getDate()} ${MONTHS[weekEnd.getMonth()]}`
+        : `week van ${dateObj.getDate()} ${MONTHS[dateObj.getMonth()]} - ${weekEnd.getDate()} ${MONTHS[weekEnd.getMonth()]}`;
+      const divider = document.createElement('div');
+      divider.className = 'week-divider';
+      divider.textContent = label;
+      grid.appendChild(divider);
+    }
+
+    const row = document.createElement('div');
+    row.className = 'day-row' + (isPast ? ' past' : '') + (isToday ? ' today' : '') + (!isPast && bestDateSet.has(iso) ? ' best-day' : '');
+    row.id = 'day-' + iso;
+
+    const mainRow = document.createElement('div');
+    mainRow.className = 'day-row-main';
+
+    const info = document.createElement('div');
+    info.className = 'day-info';
+    info.innerHTML = `<span class="wd">${weekdayNames[i%7].slice(0,2)}</span><span class="dn">${dateObj.getDate()} ${MONTHS[dateObj.getMonth()].slice(0,3)}</span>`;
+    mainRow.appendChild(info);
+
+    const chipsRow = document.createElement('div');
+    chipsRow.className = 'chips-row';
+
+    const people = beschikbaarheid[iso] || {};
+
+    const fullDayNames = Object.keys(people).filter(n => DAGDELEN.every(dd => people[n] && people[n][dd.key]));
+    const heleDagChip = document.createElement('div');
+    heleDagChip.className = 'chip hele-dag' + (isPast ? ' disabled' : '');
+    if (myName && fullDayNames.includes(myName)) heleDagChip.classList.add('mine');
+    if (fullDayNames.length >= GROUP_SIZE) heleDagChip.classList.add('everyone');
+    if (!isPast && bestHeleDagSet.has(iso) && fullDayNames.length > 0) heleDagChip.classList.add('best');
+
+    const heleDagTop = document.createElement('div');
+    heleDagTop.className = 'chip-top';
+    heleDagTop.innerHTML = `<span class="chip-icon" title="Hele dag">🗓️</span>` + (fullDayNames.length ? `<span class="chip-count">${fullDayNames.length}</span>` : '');
+    heleDagChip.appendChild(heleDagTop);
+
+    if (fullDayNames.length >= GROUP_SIZE){
+      const badge = document.createElement('div');
+      badge.className = 'everyone-badge';
+      badge.title = 'Iedereen kan';
+      badge.textContent = '✓';
+      heleDagChip.appendChild(badge);
+    }
+
+    const heleDagPins = document.createElement('div');
+    heleDagPins.className = 'chip-pins';
+    fullDayNames.slice(0,5).forEach(n => {
+      const p = document.createElement('div');
+      p.className = 'pin';
+      p.style.background = colorForName(n);
+      p.textContent = initials(n);
+      p.title = n;
+      heleDagPins.appendChild(p);
+    });
+    if (fullDayNames.length > 5){
+      const more = document.createElement('div');
+      more.className = 'pin more';
+      more.textContent = '+' + (fullDayNames.length - 5);
+      heleDagPins.appendChild(more);
+    }
+    heleDagChip.appendChild(heleDagPins);
+
+    if (!isPast){
+      heleDagChip.addEventListener('click', () => toggleHeleDag(iso));
+    }
+    chipsRow.appendChild(heleDagChip);
+
+    DAGDELEN.forEach(dd => {
+      const namesHere = Object.keys(people).filter(n => people[n] && people[n][dd.key]);
+      const chip = document.createElement('div');
+      chip.className = 'chip' + (isPast ? ' disabled' : '');
+      if (myName && namesHere.includes(myName)) chip.classList.add('mine');
+      if (!isPast && bestSet.has(iso + '|' + dd.key) && namesHere.length > 0) chip.classList.add('best');
+      if (namesHere.length >= GROUP_SIZE) chip.classList.add('everyone');
+
+      const top = document.createElement('div');
+      top.className = 'chip-top';
+      top.innerHTML = `<span>${dd.label}</span>` + (namesHere.length ? `<span class="chip-count">${namesHere.length}</span>` : '');
+      chip.appendChild(top);
+
+      if (namesHere.length >= GROUP_SIZE){
+        const badge = document.createElement('div');
+        badge.className = 'everyone-badge';
+        badge.title = 'Iedereen kan';
+        badge.textContent = '✓';
+        chip.appendChild(badge);
+      }
+
+      const pinsWrap = document.createElement('div');
+      pinsWrap.className = 'chip-pins';
+      namesHere.slice(0,5).forEach(n => {
+        const p = document.createElement('div');
+        p.className = 'pin';
+        p.style.background = colorForName(n);
+        p.textContent = initials(n);
+        p.title = n;
+        pinsWrap.appendChild(p);
+      });
+      if (namesHere.length > 5){
+        const more = document.createElement('div');
+        more.className = 'pin more';
+        more.textContent = '+' + (namesHere.length - 5);
+        pinsWrap.appendChild(more);
+      }
+      chip.appendChild(pinsWrap);
+
+      if (!isPast){
+        chip.addEventListener('click', () => toggleDagdeel(iso, dd.key));
+      }
+
+      chipsRow.appendChild(chip);
+    });
+
+    row.appendChild(mainRow);
+    mainRow.appendChild(chipsRow);
+
+    const ideasForDay = Object.values(ideeen || {}).filter(idea => idea.datum === iso);
+    if (ideasForDay.length){
+      const ideaWrap = document.createElement('div');
+      ideaWrap.className = 'day-ideas';
+      ideasForDay.forEach(idea => {
+        const line = document.createElement('div');
+        line.className = 'idea-line';
+        const ddInfo = idea.dagdeel ? dagdeelInfo(idea.dagdeel) : null;
+        const prefix = ddInfo ? ddInfo.icon + ' ' : '';
+        line.textContent = `${prefix}${idea.tekst} — ${idea.naam || 'iemand'}`;
+        ideaWrap.appendChild(line);
+      });
+      row.appendChild(ideaWrap);
+    }
+
+    grid.appendChild(row);
+  }
+}
+
+function scrollToToday(){
+  const el = document.getElementById('day-' + isoDate(new Date()));
+  if (el) el.scrollIntoView({ block: 'start' });
+}
+
+function toggleDagdeel(iso, dagdeel){
+  if (!myName){ showNameGate(); return; }
+  if (!firebaseReady){ document.getElementById('setupOverlay').classList.remove('hidden'); return; }
+
+  const existing = (beschikbaarheid[iso] && beschikbaarheid[iso][myName]) || {};
+  const updated = { ...existing, [dagdeel]: !existing[dagdeel] };
+  const hasAny = DAGDELEN.some(dd => updated[dd.key]);
+
+  const personRef = db.ref(`beschikbaarheid/${iso}/${myName}`);
+  if (hasAny){
+    personRef.set(updated);
+  } else {
+    personRef.remove();
+  }
+}
+
+function toggleHeleDag(iso){
+  if (!myName){ showNameGate(); return; }
+  if (!firebaseReady){ document.getElementById('setupOverlay').classList.remove('hidden'); return; }
+
+  const existing = (beschikbaarheid[iso] && beschikbaarheid[iso][myName]) || {};
+  const isFullDay = DAGDELEN.every(dd => existing[dd.key]);
+  const personRef = db.ref(`beschikbaarheid/${iso}/${myName}`);
+
+  if (isFullDay){
+    personRef.remove();
+  } else {
+    const updated = {};
+    DAGDELEN.forEach(dd => updated[dd.key] = true);
+    personRef.set(updated);
+  }
+}
+
+/* ---------- best dates ---------- */
+function computeBestDates(){
+  const today = startOfDay(new Date());
+  const rows = [];
+  Object.keys(beschikbaarheid).forEach(iso => {
+    if (startOfDay(new Date(iso + 'T00:00:00')) < today) return;
+    const people = beschikbaarheid[iso] || {};
+    const names = Object.keys(people);
+
+    const counts = {};
+    DAGDELEN.forEach(dd => {
+      counts[dd.key] = names.filter(n => people[n] && people[n][dd.key]).length;
+    });
+
+    const fullDayCount = names.filter(n => DAGDELEN.every(dd => people[n] && people[n][dd.key])).length;
+    const isPureFullDay = fullDayCount > 0 && DAGDELEN.every(dd => counts[dd.key] === fullDayCount);
+
+    if (isPureFullDay){
+      rows.push({ date: iso, type: 'heledag', count: fullDayCount });
+    } else {
+      DAGDELEN.forEach(dd => {
+        if (counts[dd.key] > 0) rows.push({ date: iso, type: 'dagdeel', dagdeel: dd.key, dagdeelLabel: dd.label, count: counts[dd.key] });
+      });
+    }
+  });
+  rows.sort((a,b) => b.count - a.count || a.date.localeCompare(b.date));
+  return rows.slice(0,5);
+}
+
+function formatLabel(iso){
+  const d = new Date(iso + 'T00:00:00');
+  const days = ['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+  return `${days[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+function renderBestList(){
+  const list = document.getElementById('bestList');
+  const rows = computeBestDates();
+  list.innerHTML = '';
+  if (rows.length === 0){
+    const li = document.createElement('li');
+    li.className = 'empty-msg';
+    li.textContent = 'Nog geen prikken. Klik een dagdeel in de kalender om te beginnen.';
+    list.style.display = 'block';
+    list.appendChild(li);
+    return;
+  }
+  list.style.display = 'flex';
+  rows.forEach((r, idx) => {
+    const li = document.createElement('li');
+    const isFull = r.count >= GROUP_SIZE;
+    if (isFull) li.classList.add('full-group');
+    const suffix = r.type === 'heledag' ? 'hele dag' : r.dagdeelLabel.toLowerCase();
+    const badge = isFull
+      ? `<span class="count full">✓ iedereen</span>`
+      : `<span class="count">${r.count}</span>`;
+    li.innerHTML = `<span><span class="rank">#${idx+1}</span><span class="date-label">${formatLabel(r.date)} — ${suffix}</span></span>${badge}`;
+    list.appendChild(li);
+  });
+}
+
+/* ---------- ideas ---------- */
+function renderIdeas(){
+  const wrap = document.getElementById('ideasList');
+  wrap.innerHTML = '';
+  const entries = Object.entries(ideeen).sort((a,b) => {
+    const da = a[1].datum, db_ = b[1].datum;
+    if (da && db_) return da.localeCompare(db_);
+    if (da && !db_) return -1;
+    if (!da && db_) return 1;
+    return (a[1].tijdstip||0) - (b[1].tijdstip||0);
+  });
+  if (entries.length === 0){
+    const p = document.createElement('p');
+    p.className = 'side-hint';
+    p.textContent = 'Nog geen ideeën geprikt.';
+    wrap.appendChild(p);
+    return;
+  }
+  entries.forEach(([id, idea]) => {
+    const note = document.createElement('div');
+    note.className = 'idea-note';
+    const canDelete = idea.naam === myName;
+    const dd = idea.dagdeel ? dagdeelInfo(idea.dagdeel) : null;
+    const dateTag = idea.datum ? `<span class="date-tag">${formatLabel(idea.datum)}${dd ? ' ' + dd.icon : ''}</span>` : '';
+    note.innerHTML = `${escapeHtml(idea.tekst)}<span class="meta">— ${escapeHtml(idea.naam || 'iemand')}</span>${dateTag}${canDelete ? '<button title="verwijderen">✕</button>' : ''}`;
+    if (idea.datum){
+      note.querySelector('.date-tag').style.cursor = 'pointer';
+      note.querySelector('.date-tag').addEventListener('click', () => {
+        const el = document.getElementById('day-' + idea.datum);
+        if (el) el.scrollIntoView({ block: 'center' });
+      });
+    }
+    if (canDelete){
+      note.querySelector('button').addEventListener('click', () => {
+        if (firebaseReady) db.ref('ideeen/' + id).remove();
+      });
+    }
+    wrap.appendChild(note);
+  });
+}
+
+function escapeHtml(s){
+  const div = document.createElement('div');
+  div.textContent = s || '';
+  return div.innerHTML;
+}
+
+document.getElementById('ideaSubmit').addEventListener('click', submitIdea);
+document.getElementById('ideaInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitIdea();
+});
+function submitIdea(){
+  if (!myName){ showNameGate(); return; }
+  if (!firebaseReady){ document.getElementById('setupOverlay').classList.remove('hidden'); return; }
+  const input = document.getElementById('ideaInput');
+  const dateInput = document.getElementById('ideaDate');
+  const dagdeelSelect = document.getElementById('ideaDagdeel');
+  const text = input.value.trim();
+  if (!text) return;
+  const idea = { tekst: text, naam: myName, tijdstip: Date.now() };
+  if (dateInput.value){
+    idea.datum = dateInput.value;
+    if (dagdeelSelect.value) idea.dagdeel = dagdeelSelect.value;
+  }
+  db.ref('ideeen').push(idea);
+  input.value = '';
+  dateInput.value = isoDate(new Date());
+  dagdeelSelect.value = '';
+}
+
+/* ---------- scroll controls ---------- */
+document.getElementById('jumpToday').addEventListener('click', scrollToToday);
+document.getElementById('loadMore').addEventListener('click', () => {
+  weeksToShow += 4;
+  renderCalendar();
+});
+
+/* ---------- boot ---------- */
+(function boot(){
+  document.getElementById('ideaDate').min = isoDate(new Date());
+  document.getElementById('ideaDate').value = isoDate(new Date());
+  initFirebase();
+  if (myName){
+    document.getElementById('myName').textContent = myName;
+    const av = document.getElementById('myAvatar');
+    av.textContent = initials(myName);
+    av.style.background = colorForName(myName);
+  } else {
+    showNameGate();
+  }
+  renderCalendar();
+  renderBestList();
+  renderIdeas();
+  scrollToToday();
+})();
+</script>
+</body>
+</html>
